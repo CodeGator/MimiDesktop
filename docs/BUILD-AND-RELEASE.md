@@ -21,6 +21,8 @@ The builds are not code-signed.
   release `v<version>`, the version being the one in `package.json`. Run by hand from another
   branch, it only builds.
 - Node is pinned, in both workflows. Actions are pinned to a commit.
+- Electron is held at 44: 45.6.1's page process crashed on Windows build 26300 (December 2026). Try
+  a newer one on purpose, and check that the app opens before taking it.
 
 ## Releasing
 
