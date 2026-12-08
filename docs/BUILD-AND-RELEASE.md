@@ -45,7 +45,8 @@ from anywhere else must be added to the list.
 
 ## Releasing
 
-"Release to GitHub" means all of these. Stop and say so if a check fails.
+"Release to GitHub", asked by the maintainer, means all of these, without stopping to ask between
+them. Stop and say so if a check fails or someone is missing from the contributors list.
 
 1. Run `npm run check:contributors`, and ask anyone missing whether and how to be listed in
    `CONTRIBUTORS.md`. The release build fails until each is listed or on its "Not listed:" line.
@@ -61,7 +62,9 @@ from anywhere else must be added to the list.
    The rule "No force push or deletion" blocks this for everyone: add that one branch to the
    rule's exclusions, delete it, and remove the exclusion again, even if deleting failed.
 
-A published release's files and tag are never changed: raise the version instead.
+Pushing to `main`, `release` or a version branch uses the admin bypass of GitHub's rules, which
+Git reports; that is expected. A published release's files and tag are never changed: raise the
+version instead.
 
 ## Checking a download
 
