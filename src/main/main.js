@@ -11,6 +11,7 @@ const os = require('os');
 const path = require('path');
 const { readBackupArchive, writeBackupArchive } = require('./services/backupArchive');
 const VaultService = require('./services/VaultService');
+const { getAboutInfo } = require('./services/aboutInfo');
 const CryptoService = require('./services/CryptoService');
 const { registerVaultExportImportHandlers } = require('./ipc/vaultExportImportHandlers');
 
@@ -292,17 +293,13 @@ function createTray() {
   );
 }
 
-/** Path to the About dialog icon (alligator). Uses assets/icon.png when present. */
+/** Path to the About dialog picture (the CodeGator alligator). */
 function getAboutIconPath() {
-  if (app.isPackaged) {
-    return path.join(process.resourcesPath, 'assets', 'icon.png');
-  }
-  const inAssets = path.join(app.getAppPath(), 'assets', 'icon.png');
-  const inBuild = path.join(app.getAppPath(), 'build', 'icon.png');
-  return fs.existsSync(inAssets) ? inAssets : inBuild;
+  const base = app.isPackaged ? process.resourcesPath : app.getAppPath();
+  return path.join(base, 'assets', 'codegator-portrait.png');
 }
 
-/** Shows About in renderer (focus window, send name/version/icon). */
+/** Shows About in the renderer: focuses the window and sends what the box shows. */
 function showAboutDialog() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.show();
@@ -311,12 +308,14 @@ function showAboutDialog() {
   let iconDataUrl = null;
   if (fs.existsSync(iconPath)) {
     const buf = fs.readFileSync(iconPath);
-    iconDataUrl = nativeImage.createFromBuffer(buf).toDataURL();
+    // Shown small: scaled here, sharp enough for high-DPI screens.
+    iconDataUrl = nativeImage.createFromBuffer(buf).resize({ width: 192, quality: 'best' }).toDataURL();
   }
   mainWindow.webContents.send(IPC.APP_SHOW_ABOUT, {
     name: APP_NAME,
     version: APP_VERSION,
     iconDataUrl,
+    ...getAboutInfo(app.getAppPath(), path.dirname(process.execPath)),
   });
 }
 

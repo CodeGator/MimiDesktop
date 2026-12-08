@@ -1008,68 +1008,241 @@ main {
 
 /* About dialog */
 .dialog-about {
-  max-width: 360px;
+  width: min(540px, calc(100vw - 32px));
+  max-width: none;
+  height: min(520px, calc(100vh - 32px));
+  color: var(--text);
+  color-scheme: dark; /* scrollbars */
+  outline: none;
 }
 
-.dialog-about .dialog-content {
-  text-align: left;
+[data-theme="light"] .dialog-about {
+  color-scheme: light;
 }
 
-.dialog-about .about-header {
+.dialog-about[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.about-titlebar {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  justify-content: space-between;
+  padding: 0.6rem 0.75rem 0.6rem 1rem;
+  border-bottom: 1px solid var(--border);
 }
 
-.dialog-about .about-header > div {
-  flex: 1;
-  text-align: center;
-  margin-left: -64px; /* offset so title aligns with centered OK button */
-}
-
-.dialog-about .about-icon {
-  width: 64px;
-  height: 64px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-.dialog-about .about-header h2 {
-  margin: 0 0 0.2rem;
-}
-
-.dialog-about .about-header .about-version {
+.about-titlebar h2 {
   margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
 }
 
-.dialog-about .about-version {
+.about-close {
+  border: none;
+  background: none;
   color: var(--text-muted);
-  font-size: 0.95rem;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.dialog-about .about-copyright {
-  margin: 0 0 0.5rem;
+.about-close:hover {
+  color: var(--text);
+}
+
+.about-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 0.25rem 1rem 0;
+}
+
+.about-tabs button {
+  border: none;
+  background: none;
+  padding: 0.5rem 0;
+  font: inherit;
+  font-size: 0.9rem;
+  text-transform: uppercase;
   color: var(--text-muted);
-  font-size: 0.7rem;
+  cursor: pointer;
 }
 
-.dialog-about .about-source {
-  margin: 0 0 1.25rem;
-  font-size: 0.875rem;
+.about-tabs button:hover {
+  color: var(--text);
 }
 
-.dialog-about .about-source-link {
+.about-tabs button[aria-selected="true"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.about-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.5rem 1rem 1rem;
+  font-size: 0.9rem;
+}
+
+.about-panel[hidden] {
+  display: none;
+}
+
+.about-panel p {
+  margin: 0.25rem 0;
+}
+
+.about-muted {
+  color: var(--text-muted);
+}
+
+.dialog-about a {
   color: var(--accent);
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
-.dialog-about .about-source-link:hover {
+.dialog-about a:hover {
   text-decoration: underline;
 }
 
-.dialog-about .dialog-actions {
-  justify-content: center;
+.about-application {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.about-application .about-icon {
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+  margin-top: 0.75rem;
+  border-radius: 14px; /* the picture has a white background */
+}
+
+.about-application .about-name {
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.about-application .about-tagline {
+  margin-top: 1.1rem;
+}
+
+.about-application .about-copyright {
+  margin-top: auto;
+}
+
+.about-panel h3 {
+  margin: 0.9rem 0 0.35rem;
+  font-size: 0.9rem;
+}
+
+#aboutContributors h3 {
+  text-transform: uppercase;
+}
+
+.about-names {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-names li {
+  white-space: nowrap;
+}
+
+.about-names li:not(:last-child)::after {
+  content: '\00B7';
+  margin: 0 0.5rem;
+  color: var(--text-muted);
+}
+
+.about-text {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 4px;
+  background: var(--bg);
+  font-family: inherit;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.about-opensource {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.about-opensource input {
+  width: 100%;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.about-columns {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 0.75rem;
+}
+
+.about-list {
+  width: 170px;
+  flex-shrink: 0;
+  overflow: auto;
+  padding: 0.25rem;
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+.about-list button {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  padding: 0.2rem 0.4rem;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.about-list button:hover {
+  background: var(--bg-hover);
+}
+
+.about-list button[aria-current="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+
+.about-component {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+
+.about-component h3 {
+  margin-top: 0;
+  font-size: 1.1rem;
+  white-space: pre-wrap;
 }
 
 .form-group {

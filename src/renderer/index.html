@@ -597,21 +597,38 @@
     </div>
   </dialog>
 
-  <dialog id="aboutDialog" class="dialog dialog-about" aria-labelledby="aboutDialogTitle">
-    <div class="dialog-content">
-      <div class="about-header">
-        <img id="aboutIcon" class="about-icon" src="" alt="" hidden>
-        <div>
-          <h2 id="aboutDialogTitle">Mimi Desktop</h2>
-          <p id="aboutVersion" class="about-version"></p>
-        </div>
-      </div>
-      <p id="aboutCopyright" class="about-copyright"></p>
-      <p class="about-source">
-        <a href="#" id="aboutSourceLink" class="about-source-link">View source on GitHub</a>
-      </p>
-      <div class="dialog-actions">
-        <button type="button" id="btnCloseAbout" class="btn btn-primary">OK</button>
+  <dialog id="aboutDialog" class="dialog dialog-about" tabindex="-1" aria-labelledby="aboutDialogTitle">
+    <div class="about-titlebar">
+      <h2 id="aboutDialogTitle">About Mimi Desktop</h2>
+      <button type="button" id="btnCloseAbout" class="about-close" aria-label="Close">&times;</button>
+    </div>
+    <div class="about-tabs" role="tablist">
+      <button type="button" role="tab" data-about-tab="application" aria-controls="aboutPanel-application">Application</button>
+      <button type="button" role="tab" data-about-tab="contributors" aria-controls="aboutPanel-contributors">Contributors</button>
+      <button type="button" role="tab" data-about-tab="license" aria-controls="aboutPanel-license">License</button>
+      <button type="button" role="tab" data-about-tab="opensource" aria-controls="aboutPanel-opensource">Open Source</button>
+    </div>
+    <div id="aboutPanel-application" class="about-panel about-application" role="tabpanel">
+      <img id="aboutIcon" class="about-icon" src="" alt="" hidden>
+      <p id="aboutName" class="about-name"></p>
+      <p id="aboutVersion" class="about-muted"></p>
+      <a href="#" id="aboutSourceLink" class="about-link">github.com/CodeGator/MimiDesktop &#8599;</a>
+      <p class="about-tagline">Passwords, notes and API keys, encrypted on your own computer.</p>
+      <p id="aboutCopyright" class="about-muted about-copyright"></p>
+    </div>
+    <div id="aboutPanel-contributors" class="about-panel" role="tabpanel" hidden>
+      <p>Thank you to everyone who has helped to make Mimi Desktop. Point at a name to see what they did.</p>
+      <div id="aboutContributors"></div>
+    </div>
+    <div id="aboutPanel-license" class="about-panel" role="tabpanel" hidden>
+      <pre id="aboutLicense" class="about-text"></pre>
+    </div>
+    <div id="aboutPanel-opensource" class="about-panel about-opensource" role="tabpanel" hidden>
+      <p class="about-muted">Mimi Desktop is built using these components:</p>
+      <input type="search" id="aboutFilter" placeholder="Find a component" aria-label="Find a component">
+      <div class="about-columns">
+        <div id="aboutComponentList" class="about-list"></div>
+        <div id="aboutComponent" class="about-component"></div>
       </div>
     </div>
   </dialog>
@@ -619,6 +636,7 @@
   <div id="printLoginsContainer" class="print-only" hidden aria-hidden="true"></div>
 
   <script src="secretView.js"></script>
+  <script src="aboutDialog.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

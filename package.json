@@ -30,7 +30,9 @@
     "icon": "build/nd0021/nd0021-256.png",
     "files": [
       "src/**/*",
-      "package.json"
+      "package.json",
+      "LICENSE",
+      "CONTRIBUTORS.md"
     ],
     "win": {
       "icon": "build/nd0021/nd0021-256.png",

@@ -2064,27 +2064,9 @@
     btnThemeDark?.classList.toggle('active', theme === 'dark');
   }
 
-  function showAboutDialog(data) {
-    const aboutDialog = $('aboutDialog');
-    const aboutIcon = $('aboutIcon');
-    const aboutTitle = $('aboutDialogTitle');
-    const aboutVersion = $('aboutVersion');
-    const aboutCopyright = $('aboutCopyright');
-    aboutTitle.textContent = data.name || 'Mimi Desktop';
-    aboutVersion.textContent = `Version ${data.version || '1.0.3'}`;
-    aboutCopyright.textContent = `Copyright © 2002 - ${new Date().getFullYear()} by CodeGator. All rights reserved`;
-    if (data.iconDataUrl) {
-      aboutIcon.src = data.iconDataUrl;
-      aboutIcon.hidden = false;
-    } else {
-      aboutIcon.hidden = true;
-    }
-    aboutDialog.showModal();
-  }
-
   // --- Init: register app callbacks, theme, screen state ---
   async function init() {
-    window.app?.onShowAbout?.(showAboutDialog);
+    window.app?.onShowAbout?.(window.MimiAbout.show);
     const theme = await window.vault.getTheme();
     applyTheme(theme);
     const unlocked = await window.vault.isUnlocked();
@@ -2439,11 +2421,6 @@
   });
   $('btnCancelGenerator').addEventListener('click', () => $('passwordGeneratorDialog').close());
   $('btnOkGenerator').addEventListener('click', applyGeneratedPassword);
-  $('btnCloseAbout').addEventListener('click', () => $('aboutDialog').close());
-  $('aboutSourceLink').addEventListener('click', (e) => {
-    e.preventDefault();
-    window.app.openExternal('https://github.com/CodeGator/MimiDesktop');
-  });
   $('btnCancelConfirmDelete').addEventListener('click', () => {
     pendingDeleteSecret = null;
     pendingDeleteLoginIds = null;
