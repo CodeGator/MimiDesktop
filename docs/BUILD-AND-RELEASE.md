@@ -31,21 +31,31 @@ from anywhere else must be added to the list.
 - Electron is held at 44: 45.6.1's page process crashed on Windows build 26300 (December 2026). Try
   a newer one on purpose, and check that the app opens before taking it.
 
+## Rules on GitHub
+
+- **Changes come by pull request:** `main` and the version branches need a pull request and a
+  passing `Checks`. Admins can push directly, which Git reports.
+- **No force push or deletion:** `main`, `release` and the version branches. No exceptions.
+- **Only admins update release.**
+- **Release tags are permanent:** `v*` tags can't be moved or deleted.
+
 ## Releasing
 
 "Release to GitHub" means all of these. Stop and say so if a check fails.
 
 1. Merge the version branch into `main` and push `main`.
 2. Push `main:release`, and wait for the workflow to draft the release.
-3. Check the draft's files and checksums.
+3. Check the draft's files and checksums, and write its notes: what changed, for users.
 4. Publish it: `gh release edit v<version> --draft=false --latest`, or on the Releases page.
 5. Branch the next version (next minor number unless decided otherwise) from `main`, raise the
    version with `npm version <version> --no-git-tag-version`, commit and push the branch.
 6. Move open pull requests to it (`gh pr edit <number> --base <version>`).
 7. Delete the old version branch, here and on GitHub, only if no open pull request targets it and
    all its commits are in `main`.
+   The rule "No force push or deletion" blocks this for everyone: add that one branch to the
+   rule's exclusions, delete it, and remove the exclusion again, even if deleting failed.
 
-A published release and its tag are never changed: raise the version instead.
+A published release's files and tag are never changed: raise the version instead.
 
 ## Checking a download
 
