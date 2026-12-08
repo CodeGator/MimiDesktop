@@ -66,5 +66,11 @@ jobs:
           node-version: "26.14.0"
           package-manager-cache: false
 
-      - name: Check advisories
-        run: npm audit --package-lock-only
+      # Anything in what ships with the app fails. In the build tools only high and critical ones
+      # do: their moderate ones can wait for the tools to update what they depend on.
+      - name: Check advisories in the shipped app
+        run: npm audit --package-lock-only --omit=dev
+
+      - name: Check for high advisories anywhere
+        if: ${{ !cancelled() }}
+        run: npm audit --package-lock-only --audit-level=high

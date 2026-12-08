@@ -1,10 +1,13 @@
 /**
- * Reads a backup zip. Only the files a backup is made of are read, into memory: nothing in the zip
- * chooses where anything is written.
+ * Writes and reads backup zips. Only the files a backup is made of are read, into memory: nothing
+ * in the zip chooses where anything is written.
  * @module services/backupArchive
  */
 
+const fs = require('fs');
+const { pipeline } = require('stream');
 const yauzl = require('yauzl');
+const yazl = require('yazl');
 
 /** Largest accepted size of each file, so that a made-up zip can't fill the memory. */
 const LIMITS = {
@@ -63,4 +66,21 @@ function readBackupArchive(zipPath) {
   });
 }
 
-module.exports = { readBackupArchive };
+/**
+ * @param {string} zipPath - File to write, replaced if it exists.
+ * @param {{ path: string, name: string }[]} files - Files to put in it; ones that don't exist are left out.
+ * @returns {Promise<void>}
+ */
+function writeBackupArchive(zipPath, files) {
+  return new Promise((resolve, reject) => {
+    const zip = new yazl.ZipFile();
+    zip.on('error', reject);
+    pipeline(zip.outputStream, fs.createWriteStream(zipPath), (err) => (err ? reject(err) : resolve()));
+    for (const file of files) {
+      if (fs.existsSync(file.path)) zip.addFile(file.path, file.name, { compressionLevel: 9 });
+    }
+    zip.end();
+  });
+}
+
+module.exports = { readBackupArchive, writeBackupArchive };

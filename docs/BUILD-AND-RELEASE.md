@@ -16,11 +16,14 @@ The builds are not code-signed.
 ## What GitHub does
 
 - `check.yml` checks syntax and builds the app on pull requests and on pushes to `main` and the
-  version branches. Its `Dependencies` job runs `npm audit`, also weekly.
+  version branches. Its `Dependencies` job runs `npm audit`, also weekly: it fails on any
+  advisory in what ships with the app, and on high or critical ones in the build tools.
 - `release.yml` builds the installer, the portable zip and `SHA256SUMS.txt`, then drafts the
   release `v<version>`, the version being the one in `package.json`. Run by hand from another
   branch, it only builds.
 - Node is pinned, in both workflows. Actions are pinned to a commit.
+- `package.json` overrides `tar` to 8, as electron-builder asks for a version with high
+  advisories. Remove the override once it asks for 8 itself.
 - Electron is held at 44: 45.6.1's page process crashed on Windows build 26300 (December 2026). Try
   a newer one on purpose, and check that the app opens before taking it.
 

@@ -15,10 +15,13 @@
   },
   "author": "",
   "license": "MIT",
+  "overrides": {
+    "tar": "^8.1.5"
+  },
   "devDependencies": {
     "electron": "^44.12.1",
     "electron-builder": "^26.18.0",
-    "sharp": "^0.33.5",
+    "sharp": "^0.35.6",
     "png-to-ico": "^3.0.1"
   },
   "build": {
@@ -56,7 +59,7 @@
     ]
   },
   "dependencies": {
-    "archiver": "^7.0.1",
-    "yauzl": "^3.4.0"
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1"
   }
 }
