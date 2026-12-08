@@ -1,6 +1,6 @@
 {
   "name": "mimi-desktop",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "description": "Encrypted local password and note storage",
   "main": "src/main/main.js",
   "scripts": {
@@ -28,11 +28,21 @@
     "appId": "com.codegator.mimidesktop",
     "productName": "Mimi Desktop",
     "icon": "build/nd0021/nd0021-256.png",
-    "files": ["src/**/*", "package.json"],
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
     "win": {
       "icon": "build/nd0021/nd0021-256.png",
       "signAndEditExecutable": true,
-      "target": [{ "target": "nsis", "arch": ["x64"] }]
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -50,12 +60,16 @@
       {
         "from": "assets/",
         "to": "assets/",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       },
       {
         "from": "build/nd0021",
         "to": "build/nd0021",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       }
     ]
   },
