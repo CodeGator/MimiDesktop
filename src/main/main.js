@@ -11,6 +11,7 @@ const os = require('os');
 const path = require('path');
 const { readBackupArchive, writeBackupArchive } = require('./services/backupArchive');
 const VaultService = require('./services/VaultService');
+const { getAboutInfo } = require('./services/aboutInfo');
 const CryptoService = require('./services/CryptoService');
 const { registerVaultExportImportHandlers } = require('./ipc/vaultExportImportHandlers');
 
@@ -147,6 +148,59 @@ function getAppIconPath(size = 32) {
 }
 
 // -----------------------------------------------------------------------------
+// Restore: a backup says which data folder it was made with, and is not trusted to choose it
+// -----------------------------------------------------------------------------
+
+/**
+ * @param {Buffer} data - config.json from a backup
+ * @returns {Object}
+ */
+function parseBackupConfig(data) {
+  let config = null;
+  try {
+    config = JSON.parse(data.toString('utf8'));
+  } catch {
+    // Reported below.
+  }
+  const isObject = config !== null && typeof config === 'object' && !Array.isArray(config);
+  if (!isObject || (config.dataPath && typeof config.dataPath !== 'string')) {
+    throw new Error('The config.json in this backup is not valid');
+  }
+  return config;
+}
+
+/** @returns {boolean} Whether two paths name one folder (Windows ignores case). */
+function isSameDirectory(a, b) {
+  const normal = (dir) => {
+    const resolved = path.resolve(dir);
+    return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+  };
+  return normal(a) === normal(b);
+}
+
+/**
+ * @param {string} currentDir
+ * @param {string} backupDir - The data folder named in the backup.
+ * @returns {Promise<'current' | 'backup' | 'cancel'>}
+ */
+async function askWhereToRestore(currentDir, backupDir) {
+  const { response } = await dialog.showMessageBox(mainWindow ?? undefined, {
+    type: 'warning',
+    title: 'Restore from backup',
+    message: 'This backup was made with a different data folder.',
+    detail:
+      `Current data folder:\n${currentDir}\n\nData folder in the backup:\n${backupDir}\n\n` +
+      'Any vault already in the folder you choose is replaced. Choose the backup\'s folder only ' +
+      'if you recognize it.',
+    buttons: ['Keep current folder', 'Use the backup\'s folder', 'Cancel'],
+    defaultId: 0,
+    cancelId: 2,
+    noLink: true,
+  });
+  return ['current', 'backup'][response] ?? 'cancel';
+}
+
+// -----------------------------------------------------------------------------
 // Window (Single Responsibility: create and manage main BrowserWindow)
 // -----------------------------------------------------------------------------
 
@@ -239,17 +293,13 @@ function createTray() {
   );
 }
 
-/** Path to the About dialog icon (alligator). Uses assets/icon.png when present. */
+/** Path to the About dialog picture (the CodeGator alligator). */
 function getAboutIconPath() {
-  if (app.isPackaged) {
-    return path.join(process.resourcesPath, 'assets', 'icon.png');
-  }
-  const inAssets = path.join(app.getAppPath(), 'assets', 'icon.png');
-  const inBuild = path.join(app.getAppPath(), 'build', 'icon.png');
-  return fs.existsSync(inAssets) ? inAssets : inBuild;
+  const base = app.isPackaged ? process.resourcesPath : app.getAppPath();
+  return path.join(base, 'assets', 'codegator-portrait.png');
 }
 
-/** Shows About in renderer (focus window, send name/version/icon). */
+/** Shows About in the renderer: focuses the window and sends what the box shows. */
 function showAboutDialog() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.show();
@@ -258,12 +308,14 @@ function showAboutDialog() {
   let iconDataUrl = null;
   if (fs.existsSync(iconPath)) {
     const buf = fs.readFileSync(iconPath);
-    iconDataUrl = nativeImage.createFromBuffer(buf).toDataURL();
+    // Shown small: scaled here, sharp enough for high-DPI screens.
+    iconDataUrl = nativeImage.createFromBuffer(buf).resize({ width: 192, quality: 'best' }).toDataURL();
   }
   mainWindow.webContents.send(IPC.APP_SHOW_ABOUT, {
     name: APP_NAME,
     version: APP_VERSION,
     iconDataUrl,
+    ...getAboutInfo(app.getAppPath(), path.dirname(process.execPath)),
   });
 }
 
@@ -647,26 +699,25 @@ function registerIpcHandlers() {
     if (!backup.vault) {
       return { success: false, error: 'Backup file must contain vault.enc' };
     }
+    // Everything is decided before anything is changed, so that Cancel leaves all as it was.
+    const restoredConfig = backup.config ? parseBackupConfig(backup.config) : null;
+    let dataDir = getDataDirectory();
+    if (restoredConfig) {
+      const backupDir = restoredConfig.dataPath || app.getPath('userData');
+      if (!isSameDirectory(backupDir, dataDir)) {
+        const choice = await askWhereToRestore(dataDir, backupDir);
+        if (choice === 'cancel') return { success: false, error: null };
+        if (choice === 'backup') dataDir = backupDir;
+      }
+      restoredConfig.dataPath = dataDir;
+    }
+    fs.mkdirSync(dataDir, { recursive: true });
     if (vaultService) {
       vaultService.lock();
       vaultService = null;
     }
-    if (backup.config) {
-      const restoredConfig = JSON.parse(backup.config.toString('utf8'));
-      let dataDir = restoredConfig.dataPath || app.getPath('userData');
-      try {
-        fs.mkdirSync(dataDir, { recursive: true });
-      } catch {
-        dataDir = app.getPath('userData');
-        restoredConfig.dataPath = dataDir;
-      }
-      fs.writeFileSync(path.join(dataDir, 'vault.enc'), backup.vault);
-      saveConfig(restoredConfig);
-    } else {
-      const dataDir = getDataDirectory();
-      fs.mkdirSync(dataDir, { recursive: true });
-      fs.writeFileSync(path.join(dataDir, 'vault.enc'), backup.vault);
-    }
+    fs.writeFileSync(path.join(dataDir, 'vault.enc'), backup.vault);
+    if (restoredConfig) saveConfig(restoredConfig);
     return { success: true };
   });
   registerVaultExportImportHandlers(ipcMain, {

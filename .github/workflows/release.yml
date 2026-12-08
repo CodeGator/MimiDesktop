@@ -29,6 +29,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # the contributors check reads every commit
 
       # Pinned, so that a release is built with the Node that Mimi Desktop was tested with. Change
       # it deliberately, here and in check.yml. No cache: a release is built from nothing but the
@@ -55,6 +56,12 @@ jobs:
 
       - name: Check syntax
         run: git ls-files -z '*.js' | xargs -0 -n1 node --check
+
+      # The list is packaged with the app, so a release doesn't go out with someone missing.
+      - name: Check the contributors list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run check:contributors
 
       - name: Build the installer
         env:

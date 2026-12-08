@@ -66,7 +66,7 @@ If you set a custom data path, `vault.enc` is stored in the folder you chose; `c
 
 You can back up your data via **Options → Backup → Backup data**. This saves `vault.enc` and `config.json` to a timestamped folder of your choice.
 
-**Restoring from a backup** (Options → Backup → Restore from backup) replaces your current vault and config with the backup. **Important:** Restoring also restores the master password to whatever it was when the backup was created. You must use that backup’s master password to unlock after a restore, not your current one.
+**Restoring from a backup** (Options → Backup → Restore from backup) replaces your current vault and config with the backup. If the backup was made with a different data folder, you are asked whether to keep your current folder or use the backup’s. **Important:** Restoring also restores the master password to whatever it was when the backup was created. You must use that backup’s master password to unlock after a restore, not your current one.
 
 ### Folders created by Electron/Chromium
 
@@ -88,4 +88,4 @@ You can delete these cache folders to free space; they will be recreated when th
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).

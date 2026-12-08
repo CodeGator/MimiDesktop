@@ -19,3 +19,9 @@ a backup or a password.
    base branch before you create it.
 
 Keep each pull request to one subject, and leave the version number alone.
+
+## Credit
+
+If you would like to be listed in `CONTRIBUTORS.md`, which the app shows in its About box, add your
+line in your pull request, under the name you want to be shown by. If you would rather not be
+listed, say so there.
