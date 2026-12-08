@@ -28,6 +28,7 @@
     "appId": "com.codegator.mimidesktop",
     "productName": "Mimi Desktop",
     "icon": "build/nd0021/nd0021-256.png",
+    "files": ["src/**/*", "package.json"],
     "win": {
       "icon": "build/nd0021/nd0021-256.png",
       "signAndEditExecutable": true,

@@ -7,6 +7,10 @@ If it fails for lack of the right to make symbolic links, turn on Windows' Devel
 
 The builds are not code-signed.
 
+The app is packaged from `src` and `package.json` only (`build.files`). `assets` and
+`build/nd0021` are copied beside it, whole, so keep nothing private in them. A file the app needs
+from anywhere else must be added to the list.
+
 ## Branches
 
 - `main` holds the last release.
