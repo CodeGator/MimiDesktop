@@ -18,7 +18,7 @@ A local, encrypted password and note manager built with Electron. All data is st
 
 ## Requirements
 
-- Node.js 18+
+- Node.js 22.12+
 - npm or yarn
 
 ## Setup and run

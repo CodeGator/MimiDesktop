@@ -15,19 +15,22 @@
   },
   "author": "",
   "license": "MIT",
+  "overrides": {
+    "tar": "^8.1.5"
+  },
   "devDependencies": {
-    "electron": "^28.0.0",
-    "electron-builder": "^24.9.1",
-    "sharp": "^0.33.5",
+    "electron": "^44.12.1",
+    "electron-builder": "^26.18.0",
+    "sharp": "^0.35.6",
     "png-to-ico": "^3.0.1"
   },
   "build": {
     "appId": "com.codegator.mimidesktop",
     "productName": "Mimi Desktop",
     "icon": "build/nd0021/nd0021-256.png",
+    "files": ["src/**/*", "package.json"],
     "win": {
       "icon": "build/nd0021/nd0021-256.png",
-      "sign": null,
       "signAndEditExecutable": true,
       "target": [{ "target": "nsis", "arch": ["x64"] }]
     },
@@ -57,7 +60,7 @@
     ]
   },
   "dependencies": {
-    "archiver": "^7.0.1",
-    "extract-zip": "^2.0.1"
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1"
   }
 }

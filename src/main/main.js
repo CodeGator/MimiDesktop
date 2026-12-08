@@ -9,8 +9,7 @@ const { app, BrowserWindow, ipcMain, Menu, dialog, nativeImage, shell, Tray } = 
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const archiver = require('archiver');
-const extract = require('extract-zip');
+const { readBackupArchive, writeBackupArchive } = require('./services/backupArchive');
 const VaultService = require('./services/VaultService');
 const CryptoService = require('./services/CryptoService');
 const { registerVaultExportImportHandlers } = require('./ipc/vaultExportImportHandlers');
@@ -628,23 +627,10 @@ function registerIpcHandlers() {
     });
     if (result.canceled || !result.filePath) return { success: false, path: null };
     const zipPath = result.filePath.endsWith('.zip') ? result.filePath : `${result.filePath}.zip`;
-    const vaultPath = getVaultPath();
-    const configPath = getConfigPath();
-    const output = fs.createWriteStream(zipPath);
-    const archive = archiver('zip', { zlib: { level: 9 } });
-    await new Promise((resolve, reject) => {
-      archive.on('error', reject);
-      output.on('error', reject);
-      output.on('finish', resolve);
-      archive.pipe(output);
-      if (fs.existsSync(vaultPath)) {
-        archive.file(vaultPath, { name: 'vault.enc' });
-      }
-      if (fs.existsSync(configPath)) {
-        archive.file(configPath, { name: 'config.json' });
-      }
-      archive.finalize();
-    });
+    await writeBackupArchive(zipPath, [
+      { path: getVaultPath(), name: 'vault.enc' },
+      { path: getConfigPath(), name: 'config.json' },
+    ]);
     return { success: true, path: zipPath };
   });
 
@@ -657,39 +643,31 @@ function registerIpcHandlers() {
     if (result.canceled) return { success: false, error: null };
     const zipPath = result.filePaths[0];
     if (!zipPath) return { success: false, error: null };
-    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'blue-restore-'));
-    try {
-      await extract(zipPath, { dir: tempDir });
-      const backupVault = path.join(tempDir, 'vault.enc');
-      if (!fs.existsSync(backupVault)) {
-        return { success: false, error: 'Backup file must contain vault.enc' };
-      }
-      if (vaultService) {
-        vaultService.lock();
-        vaultService = null;
-      }
-      const backupConfig = path.join(tempDir, 'config.json');
-      const configPath = getConfigPath();
-      if (fs.existsSync(backupConfig)) {
-        const restoredConfig = JSON.parse(fs.readFileSync(backupConfig, 'utf8'));
-        let dataDir = restoredConfig.dataPath || app.getPath('userData');
-        try {
-          fs.mkdirSync(dataDir, { recursive: true });
-        } catch {
-          dataDir = app.getPath('userData');
-          restoredConfig.dataPath = dataDir;
-        }
-        fs.copyFileSync(backupVault, path.join(dataDir, 'vault.enc'));
-        saveConfig(restoredConfig);
-      } else {
-        const dataDir = getDataDirectory();
-        fs.mkdirSync(dataDir, { recursive: true });
-        fs.copyFileSync(backupVault, path.join(dataDir, 'vault.enc'));
-      }
-      return { success: true };
-    } finally {
-      fs.rmSync(tempDir, { recursive: true, force: true });
+    const backup = await readBackupArchive(zipPath);
+    if (!backup.vault) {
+      return { success: false, error: 'Backup file must contain vault.enc' };
     }
+    if (vaultService) {
+      vaultService.lock();
+      vaultService = null;
+    }
+    if (backup.config) {
+      const restoredConfig = JSON.parse(backup.config.toString('utf8'));
+      let dataDir = restoredConfig.dataPath || app.getPath('userData');
+      try {
+        fs.mkdirSync(dataDir, { recursive: true });
+      } catch {
+        dataDir = app.getPath('userData');
+        restoredConfig.dataPath = dataDir;
+      }
+      fs.writeFileSync(path.join(dataDir, 'vault.enc'), backup.vault);
+      saveConfig(restoredConfig);
+    } else {
+      const dataDir = getDataDirectory();
+      fs.mkdirSync(dataDir, { recursive: true });
+      fs.writeFileSync(path.join(dataDir, 'vault.enc'), backup.vault);
+    }
+    return { success: true };
   });
   registerVaultExportImportHandlers(ipcMain, {
     IPC,
