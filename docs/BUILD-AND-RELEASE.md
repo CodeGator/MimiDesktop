@@ -1,0 +1,44 @@
+# Building and releasing
+
+## Building here
+
+`Build.bat` (or `npm run dist`) puts the installer and `win-unpacked\Mimi Desktop.exe` in `dist`.
+If it fails for lack of the right to make symbolic links, turn on Windows' Developer Mode.
+
+The builds are not code-signed.
+
+## Branches
+
+- `main` holds the last release.
+- Work happens on a branch named after the version being made, such as `1.0.3`.
+- `release` is only ever pushed from `main`. Pushing it starts the release workflow.
+
+## What GitHub does
+
+- `check.yml` checks syntax and builds the app on pull requests and on pushes to `main` and the
+  version branches. Its `Dependencies` job runs `npm audit`, also weekly.
+- `release.yml` builds the installer, the portable zip and `SHA256SUMS.txt`, then drafts the
+  release `v<version>`, the version being the one in `package.json`. Run by hand from another
+  branch, it only builds.
+- Node is pinned, in both workflows. Actions are pinned to a commit.
+
+## Releasing
+
+"Release to GitHub" means all of these. Stop and say so if a check fails.
+
+1. Merge the version branch into `main` and push `main`.
+2. Push `main:release`, and wait for the workflow to draft the release.
+3. Check the draft's files and checksums.
+4. Publish it: `gh release edit v<version> --draft=false --latest`, or on the Releases page.
+5. Branch the next version (next minor number unless decided otherwise) from `main`, raise the
+   version with `npm version <version> --no-git-tag-version`, commit and push the branch.
+6. Move open pull requests to it (`gh pr edit <number> --base <version>`).
+7. Delete the old version branch, here and on GitHub, only if no open pull request targets it and
+   all its commits are in `main`.
+
+A published release and its tag are never changed: raise the version instead.
+
+## Checking a download
+
+Compare the file's `Get-FileHash` value with its line in the release's `SHA256SUMS.txt`.
+`npm run release:hashes` prints hashes of the main source files.
