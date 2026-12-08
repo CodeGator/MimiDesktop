@@ -12,6 +12,11 @@ In the app each group is listed A to Z, showing the handle where there is one an
 name; pointing at it shows the name and what they did.
 
 Add a person only with their agreement, under the name they want to be shown by.
+
+The release build checks this list against GitHub's contributors and the co-authors named in
+commits (npm run check:contributors). Put anyone who doesn't want to be listed on the next line,
+as @handle or name, separated by commas.
+Not listed:
 -->
 
 ## People

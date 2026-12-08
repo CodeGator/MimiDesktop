@@ -11,7 +11,8 @@
     "icon:2x": "node scripts/resize-icon-2x.js",
     "icon:256": "node scripts/resize-icon-256.js",
     "icon:ico": "node scripts/png-to-ico.js",
-    "release:hashes": "node scripts/release-hashes.js"
+    "release:hashes": "node scripts/release-hashes.js",
+    "check:contributors": "node scripts/check-contributors.js"
   },
   "author": "",
   "license": "MIT",

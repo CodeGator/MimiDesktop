@@ -26,6 +26,9 @@ from anywhere else must be added to the list.
 - `release.yml` builds the installer, the portable zip and `SHA256SUMS.txt`, then drafts the
   release `v<version>`, the version being the one in `package.json`. Run by hand from another
   branch, it only builds.
+- Both workflows check `CONTRIBUTORS.md` against GitHub's contributors and the commits'
+  co-authors: a warning in `check.yml`, a failure in `release.yml`. GitHub counts contributors
+  from `main` only.
 - Node is pinned, in both workflows. Actions are pinned to a commit.
 - `package.json` overrides `tar` to 8, as electron-builder asks for a version with high
   advisories. Remove the override once it asks for 8 itself.
@@ -44,7 +47,9 @@ from anywhere else must be added to the list.
 
 "Release to GitHub" means all of these. Stop and say so if a check fails.
 
-1. Merge the version branch into `main` and push `main`.
+1. Run `npm run check:contributors`, and ask anyone missing whether and how to be listed in
+   `CONTRIBUTORS.md`. The release build fails until each is listed or on its "Not listed:" line.
+   Then merge the version branch into `main` and push `main`.
 2. Push `main:release`, and wait for the workflow to draft the release.
 3. Check the draft's files and checksums, and write its notes: what changed, for users.
 4. Publish it: `gh release edit v<version> --draft=false --latest`, or on the Releases page.
