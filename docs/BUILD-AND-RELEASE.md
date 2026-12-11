@@ -2,7 +2,7 @@
 
 ## Building here
 
-`Build.bat` (or `npm run dist`) puts the installer and `win-unpacked\Mimi Desktop.exe` in `dist`.
+`npm run dist` puts the installer and `win-unpacked\Mimi Desktop.exe` in `dist`.
 If it fails for lack of the right to make symbolic links, turn on Windows' Developer Mode.
 
 The builds are not code-signed.
