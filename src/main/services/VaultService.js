@@ -6,6 +6,7 @@
  */
 
 const fs = require('fs').promises;
+const { constants: fsConstants } = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const CryptoService = require('./CryptoService');
@@ -16,8 +17,21 @@ const {
   migrateSecretV1ToV2,
 } = require('./secretPayload');
 
-/** Version of the vault file header (salt + encrypted blob layout). */
-const VAULT_VERSION = 1;
+/**
+ * Version of the vault file header (salt + encrypted blob layout).
+ * 1: PBKDF2-SHA256 (600k), no header authentication. Still readable; upgraded on unlock.
+ * 2: header carries the KDF (scrypt) and is authenticated as GCM additional data.
+ */
+const VAULT_VERSION = 2;
+const LEGACY_VAULT_VERSION = 1;
+
+/** Minimum length for a new or changed master password. Not applied when unlocking an existing vault. */
+const MIN_MASTER_PASSWORD_LENGTH = 12;
+
+/** Binds the header fields to the ciphertext so editing the salt or KDF parameters fails to decrypt. */
+function headerAad(version, kdf, salt) {
+  return Buffer.from(`mimi-vault|${version}|${kdf.name}|${kdf.N}|${kdf.r}|${kdf.p}|${salt.toString('base64')}`, 'utf8');
+}
 
 /**
  * In-memory representation of a single secret (login, API key, or note).
@@ -86,6 +100,10 @@ class VaultService {
     this.vaultPath = vaultPath;
     /** @type {Buffer | null} */
     this._key = null;
+    /** @type {Buffer | null} Salt and KDF the current key was derived with. */
+    this._salt = null;
+    /** @type {{ name: string, N?: number, r?: number, p?: number } | null} */
+    this._kdf = null;
     /** @type {Secret[]} */
     this._secrets = [];
     /**
@@ -112,37 +130,52 @@ class VaultService {
       if (headerVersion > VAULT_VERSION) {
         throw new Error('This vault was created by a newer version of the application. Please upgrade to open it.');
       }
-      if (headerVersion !== VAULT_VERSION || !header.salt || !header.data) {
+      if (
+        (headerVersion !== VAULT_VERSION && headerVersion !== LEGACY_VAULT_VERSION) ||
+        !header.salt ||
+        !header.data
+      ) {
         throw new Error('Invalid vault format');
       }
+      const isLegacy = headerVersion === LEGACY_VAULT_VERSION;
       const salt = Buffer.from(header.salt, 'base64');
       const data = Buffer.from(header.data, 'base64');
-      this._key = CryptoService.deriveKey(masterPassword, salt);
-      const plaintext = CryptoService.decrypt(this._key, data);
+      const kdf = isLegacy ? CryptoService.LEGACY_KDF : CryptoService.parseKdf(header.kdf);
+      const aad = isLegacy ? null : headerAad(headerVersion, kdf, salt);
+      this._key = CryptoService.deriveKey(masterPassword, salt, kdf);
+      const plaintext = CryptoService.decrypt(this._key, data, aad);
       const payload = JSON.parse(plaintext);
       const dataVersion = payload.serializationVersion ?? 1;
       if (dataVersion > SERIALIZATION_VERSION) {
         throw new Error('This vault was created by a newer version of the application. Please upgrade to open it.');
       }
-      let needsRewrite = false;
+      let needsRewrite = isLegacy;
       let secretsRaw = payload.secrets ?? [];
       if (dataVersion < SERIALIZATION_VERSION) {
         secretsRaw = secretsRaw.map((s) => migrateSecretV1ToV2(s));
         needsRewrite = true;
       }
       this._secrets = secretsRaw.map((s) => Secret.fromJSON(s));
+      this._salt = salt;
+      this._kdf = kdf;
+      if (isLegacy) {
+        // Re-encrypt under the current KDF with a fresh salt. Keep the old file: older app versions
+        // cannot open format 2, so this is the only way back.
+        await this._backupLegacyFile();
+        this._rekey(masterPassword);
+      }
       if (needsRewrite) {
-        await this._persist(salt);
+        await this._persist();
       } else {
         this._vaultDataFileSerializationVersion = dataVersion;
       }
       return { created: false };
     } catch (err) {
       if (err.code === 'ENOENT') {
-        const salt = CryptoService.generateSalt();
-        this._key = CryptoService.deriveKey(masterPassword, salt);
+        this._requireStrongEnough(masterPassword);
         this._secrets = [];
-        await this._persist(salt);
+        this._rekey(masterPassword);
+        await this._persist();
         return { created: true };
       }
       if (
@@ -159,6 +192,34 @@ class VaultService {
   }
 
   /**
+   * Derives a new key with the current KDF and a fresh salt, replacing (and zeroing) the old key.
+   * @private
+   */
+  _rekey(password) {
+    const old = this._key;
+    this._salt = CryptoService.generateSalt();
+    this._kdf = CryptoService.CURRENT_KDF;
+    this._key = CryptoService.deriveKey(password, this._salt, this._kdf);
+    if (old) old.fill(0);
+  }
+
+  /** @private */
+  _requireStrongEnough(password) {
+    if (typeof password !== 'string' || password.length < MIN_MASTER_PASSWORD_LENGTH) {
+      throw new Error(`Master password must be at least ${MIN_MASTER_PASSWORD_LENGTH} characters`);
+    }
+  }
+
+  /** Copies a format 1 vault to `<vault>.v1.bak` once, before it is upgraded. @private */
+  async _backupLegacyFile() {
+    try {
+      await fs.copyFile(this.vaultPath, `${this.vaultPath}.v1.bak`, fsConstants.COPYFILE_EXCL);
+    } catch (err) {
+      if (err.code !== 'EEXIST') throw err;
+    }
+  }
+
+  /**
    * Clears the in-memory key and secrets. Does not overwrite the file.
    */
   lock() {
@@ -166,6 +227,8 @@ class VaultService {
       this._key.fill(0);
     }
     this._key = null;
+    this._salt = null;
+    this._kdf = null;
     this._secrets = [];
     this._vaultDataFileSerializationVersion = null;
   }
@@ -184,41 +247,26 @@ class VaultService {
   }
 
   /**
-   * Reads salt from existing vault file (for re-encrypt on password change).
+   * Encrypts current secrets and writes the vault file (format 2: version, kdf, salt, base64 data).
+   * Writes to a temporary file and renames it, so a crash cannot leave a half-written vault.
    * @private
    */
-  async _readSalt() {
-    const raw = await fs.readFile(this.vaultPath);
-    const header = JSON.parse(raw.toString('utf8'));
-    return Buffer.from(header.salt, 'base64');
-  }
-
-  /**
-   * Encrypts current secrets and writes vault file (header: version, salt, base64 data).
-   * @private
-   * @param {Buffer | null} salt - If null, reuses salt from existing file or generates new one
-   */
-  async _persist(salt = null) {
+  async _persist() {
     if (!this._key) throw new Error('Vault is locked');
     const payload = JSON.stringify({
       serializationVersion: SERIALIZATION_VERSION,
       secrets: this._secrets.map((s) => s.toJSON()),
     });
-    const data = CryptoService.encrypt(this._key, payload);
-    let useSalt = salt;
-    if (!useSalt) {
-      try {
-        useSalt = await this._readSalt();
-      } catch {
-        useSalt = CryptoService.generateSalt();
-      }
-    }
+    const data = CryptoService.encrypt(this._key, payload, headerAad(VAULT_VERSION, this._kdf, this._salt));
     const header = {
       version: VAULT_VERSION,
-      salt: useSalt.toString('base64'),
+      kdf: { name: this._kdf.name, N: this._kdf.N, r: this._kdf.r, p: this._kdf.p },
+      salt: this._salt.toString('base64'),
       data: data.toString('base64'),
     };
-    await fs.writeFile(this.vaultPath, JSON.stringify(header), 'utf8');
+    const tmp = `${this.vaultPath}.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(header), 'utf8');
+    await fs.rename(tmp, this.vaultPath);
     this._vaultDataFileSerializationVersion = SERIALIZATION_VERSION;
   }
 
@@ -311,27 +359,15 @@ class VaultService {
    */
   async changeMasterPassword(currentPassword, newPassword) {
     if (!this._key) throw new Error('Vault is locked');
-    const raw = await fs.readFile(this.vaultPath);
-    const header = JSON.parse(raw.toString('utf8'));
-    const salt = Buffer.from(header.salt, 'base64');
-    const data = Buffer.from(header.data, 'base64');
-    const currentKey = CryptoService.deriveKey(currentPassword, salt);
-    try {
-      CryptoService.decrypt(currentKey, data);
-    } catch {
-      currentKey.fill(0);
-      throw new Error('Wrong current password');
-    }
+    // The vault is unlocked, so its key is already known; verify the typed password against the
+    // same salt and KDF rather than re-reading the file.
+    const currentKey = CryptoService.deriveKey(currentPassword, this._salt, this._kdf);
+    const matches = crypto.timingSafeEqual(currentKey, this._key);
     currentKey.fill(0);
-    const newSalt = CryptoService.generateSalt();
-    const newKey = CryptoService.deriveKey(newPassword, newSalt);
-    const oldKey = this._key;
-    this._key = newKey;
-    try {
-      await this._persist(newSalt);
-    } finally {
-      oldKey.fill(0);
-    }
+    if (!matches) throw new Error('Wrong current password');
+    this._requireStrongEnough(newPassword);
+    this._rekey(newPassword);
+    await this._persist();
     return true;
   }
 }
@@ -340,3 +376,4 @@ module.exports = VaultService;
 module.exports.Secret = Secret;
 module.exports.migrateSecretV1ToV2 = migrateSecretV1ToV2;
 module.exports.SERIALIZATION_VERSION = SERIALIZATION_VERSION;
+module.exports.MIN_MASTER_PASSWORD_LENGTH = MIN_MASTER_PASSWORD_LENGTH;
