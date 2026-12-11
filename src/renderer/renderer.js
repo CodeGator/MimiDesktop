@@ -496,7 +496,7 @@
     }
   }
 
-  const MIN_MASTER_PASSWORD_LENGTH = 8;
+  const MIN_MASTER_PASSWORD_LENGTH = 12;
 
   /** Returns { level: 'weak'|'fair'|'strong', label: string, minLengthMet: boolean } */
   function getPasswordStrength(pwd) {

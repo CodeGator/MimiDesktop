@@ -25,7 +25,7 @@ A local, encrypted password and note manager built with Electron. All data is st
 
 **One-time setup:** run `npm install` in the project folder.
 
-**To run the app:** double-click `Run.bat`. It starts the built exe if present; if not, it runs `npm start`. To build the exe, run `Build.bat` (or `npm run dist`). You can also run `npm start` from a terminal.
+**To run the app:** double-click `Run.bat`. It starts the built exe if present; if not, it runs `npm start`. To build the exe, run `npm run dist`. You can also run `npm start` from a terminal.
 
 ## Project structure
 
@@ -46,7 +46,7 @@ Mimi Desktop/
 └── README.md
 ```
 
-**Build.bat** runs `npm run dist`. Output is in `dist` (installer and `dist\win-unpacked\Mimi Desktop.exe`). For detailed build steps, code signing, and release verification, see **docs/BUILD-AND-RELEASE.md**.
+**npm run dist** builds the app. Output is in `dist` (installer and `dist\win-unpacked\Mimi Desktop.exe`). For detailed build steps, code signing, and release verification, see **docs/BUILD-AND-RELEASE.md**.
 
 ## App data folder
 
