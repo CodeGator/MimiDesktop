@@ -690,6 +690,7 @@ function registerIpcHandlers() {
     const result = await dialog.showOpenDialog(mainWindow ?? undefined, {
       properties: ['openFile'],
       title: 'Select backup file',
+      defaultPath: ensureBackupDirectoryExists(),
       filters: [{ name: 'Zip files', extensions: ['zip'] }],
     });
     if (result.canceled) return { success: false, error: null };
