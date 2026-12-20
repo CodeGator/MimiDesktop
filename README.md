@@ -4,7 +4,9 @@ A local, encrypted password and note manager built with Electron. All data is st
 
 ## Features
 
-- **Encrypted at rest**: Vault file is encrypted with AES-256-GCM. The key is derived from your master password using PBKDF2 (600,000 iterations, SHA-256).
+- **Encrypted at rest**: The vault file is encrypted with AES-256-GCM (random 16-byte IV per save, 16-byte auth tag). The 256-bit key is derived from your master password using scrypt (N=2^17, r=8, p=1, about 128 MiB of memory) with a random 32-byte salt. The file header (version, KDF parameters, salt) is authenticated as GCM additional data, so tampering with it makes decryption fail.
+- **Older vaults**: Vaults from before format 2 used PBKDF2-SHA256 (600,000 iterations). They still open, and are re-encrypted with scrypt on unlock; the old file is kept as a backup.
+- **Exports**: Encrypted exports use AES-256-GCM with a key derived from the export password using PBKDF2-SHA256 (600,000 iterations) and a random salt.
 - **Passwords and notes**: Store login credentials (name, username, password) or secure notes.
 - **CRUD**: Create, read, update, and delete secrets. Search by name, username, or note content.
 - **No cloud**: Everything stays on your machine. The vault file lives in Electron’s user data directory.
